@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="2027">
+<title>2027 Calendar</title>
+<style>
+:root{
+  --bg:#030303; --panel:#0b0b0d; --panel2:#111114; --line:#4a0a0a; --red:#ff2b2b; --red2:#c41010; --red-dim:#7a0d0d;
+  --text:#efefef; --muted:#a8a8a8; --done:#8e8e8e; --ok:#d9d9d9;
+  --glow:0 0 4px rgba(255,40,40,.9),0 0 14px rgba(255,0,0,.55),0 0 28px rgba(255,0,0,.25);
+  --boxglow:0 0 0 1px rgba(255,30,30,.25),0 0 14px rgba(255,0,0,.18);
+  --tap:48px; --r:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:radial-gradient(ellipse at top,#1a0303 0%,#050505 45%,#000 100%) fixed;min-height:100vh;
+  padding-bottom:calc(40px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:"Avenir Next Condensed","Arial Narrow","Roboto Condensed",-apple-system,sans-serif;color:var(--red);
+  text-shadow:var(--glow);text-transform:uppercase;letter-spacing:.14em;margin:0;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.noscript{margin:20px;padding:16px;border:2px solid var(--red);border-radius:var(--r);color:#fff;background:#200}
+
+/* header */
+.top{position:sticky;top:0;z-index:10;background:rgba(0,0,0,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--red2);box-shadow:0 0 18px rgba(255,0,0,.35);padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
+.brand{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.brand h1{font-size:26px}
+.saved{font-size:13px;color:var(--muted)}
+.range{margin:4px 0 8px;font-size:15px;color:var(--ok)}
+.range b{color:#fff}
+.nav{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:8px}
+.btn{min-height:var(--tap);padding:8px 12px;border-radius:10px;border:1px solid var(--red2);background:linear-gradient(#1b0505,#0b0202);
+  color:#fff;box-shadow:var(--boxglow);font-weight:600;letter-spacing:.02em}
+.btn:active{background:#3a0707}
+.btn:disabled{opacity:.35;box-shadow:none;cursor:not-allowed}
+.btn.small{min-height:40px;padding:6px 10px;font-size:15px}
+.btn.ghost{background:transparent}
+input[type=date]{min-height:var(--tap);width:100%;border-radius:10px;border:1px solid var(--red2);background:#0a0a0a;padding:6px 8px;color:#fff;color-scheme:dark}
+.jump{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px;scrollbar-width:none}
+.jump a{flex:0 0 auto;color:var(--red);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:14px;letter-spacing:.06em;text-transform:uppercase}
+.jump a:active{background:#2a0505}
+.todaybtn{margin-top:8px;width:100%}
+
+main{max-width:1500px;margin:0 auto;padding:12px}
+.banner{border:1px solid var(--red);background:#1c0303;border-radius:var(--r);padding:12px;margin-bottom:12px;color:#fff}
+.days{display:grid;grid-template-columns:1fr;gap:14px}
+@media (min-width:900px){.days{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--r);padding:12px;box-shadow:var(--boxglow)}
+.day.today{border-color:var(--red);box-shadow:0 0 0 2px var(--red),0 0 22px rgba(255,0,0,.55)}
+.day.outyear{opacity:.92;border-style:dashed}
+.dayhead{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:8px}
+.dayhead h2{font-size:20px}
+.dayhead .dt{font-size:17px;color:#fff;font-weight:600}
+.pill{font-size:12px;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:3px 9px;border:1px solid var(--red);color:var(--red);font-weight:700}
+.pill.today{background:var(--red);color:#000;box-shadow:0 0 12px rgba(255,0,0,.7)}
+.pill.other{border-style:dashed;color:#ffb3b3;border-color:#ff7a7a}
+
+.hols{display:grid;gap:6px;margin:0 0 10px}
+.hol{border-left:4px solid var(--red);background:#160404;border-radius:8px;padding:7px 10px}
+.hol.obsv{border-left-color:#8a8a8a;background:#121212}
+.hol.observed{border-left-style:dashed}
+.hol .tag{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#ff8a8a}
+.hol.obsv .tag{color:#bdbdbd}
+.hol strong{display:block;color:#fff;font-size:16px}
+.hol small{display:block;color:var(--ok);font-size:14px}
+.extras{display:grid;gap:4px;margin:0 0 8px;font-size:14px;color:var(--ok)}
+.extras span{color:#ff9c9c;text-transform:uppercase;font-size:11px;letter-spacing:.1em;margin-right:6px}
+
+.sublabel{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#ff7070;margin:6px 0 4px}
+ul.list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.row{display:flex;align-items:center;gap:8px;background:#070707;border:1px solid #241010;border-radius:10px;padding:4px 4px 4px 6px;min-height:var(--tap)}
+.row.wrap{flex-wrap:wrap}
+.chk{appearance:none;-webkit-appearance:none;flex:0 0 auto;width:40px;height:40px;margin:3px;border-radius:8px;border:2px solid var(--red);background:#000;display:grid;place-content:center;cursor:pointer}
+.chk::after{content:"";width:18px;height:10px;border-left:3px solid #000;border-bottom:3px solid #000;transform:rotate(-45deg) translate(1px,-2px);opacity:0}
+.chk:checked{background:var(--red);box-shadow:0 0 10px rgba(255,0,0,.7)}
+.chk:checked::after{opacity:1}
+.txt{flex:1 1 140px;min-width:0;min-height:42px;border:0;border-bottom:1px solid transparent;background:transparent;color:var(--text);padding:6px 4px;font-size:17px}
+.txt:focus{border-bottom-color:var(--red);outline:none;background:#120404}
+.done .txt.main{text-decoration:line-through;color:var(--done)}
+.del{flex:0 0 auto;width:44px;height:44px;border-radius:10px;border:1px solid #3a0d0d;background:transparent;color:#ff6b6b;font-size:22px;line-height:1}
+.del:active{background:#2a0505}
+select.sel,input.money,input.due{min-height:42px;border-radius:8px;border:1px solid #3a1010;background:#0d0d0d;color:#fff;padding:4px 8px;font-size:15px;color-scheme:dark}
+input.money{width:110px}
+input.money[aria-invalid=true]{border-color:#ff4d4d;background:#2a0606}
+.subrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;padding:0 4px 6px 52px;font-size:14px;color:var(--muted)}
+.subrow label{display:flex;align-items:center;gap:6px}
+.overdue{color:#ff7d7d;font-weight:700}
+.add{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.add input[type=text],.add input:not([type]){flex:1 1 160px;min-width:0;min-height:var(--tap);border-radius:10px;border:1px solid #3a1010;background:#080808;color:#fff;padding:8px 10px}
+.add input.money,.add input.due{min-height:var(--tap)}
+.add .btn{flex:0 0 auto}
+.duelbl{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:15px;flex:1 1 200px}
+.duelbl input{flex:1}
+.empty{color:#8a8a8a;font-size:14px;margin:2px 0 0}
+
+.weekly{display:grid;gap:14px;margin-top:18px;grid-template-columns:1fr}
+@media (min-width:900px){.weekly{grid-template-columns:repeat(2,1fr)}}
+.weekly h2{font-size:19px;margin-bottom:8px}
+textarea.notes{width:100%;min-height:180px;border-radius:10px;border:1px solid #3a1010;background:#080808;color:#fff;padding:10px;font-size:17px;resize:vertical}
+.totals{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.tot{border:1px solid var(--red2);border-radius:10px;padding:10px;background:#120303;box-shadow:var(--boxglow)}
+.tot .k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#ff8a8a}
+.tot .v{font-size:24px;font-weight:700;color:#fff;text-shadow:0 0 8px rgba(255,0,0,.5)}
+.tot .n{font-size:13px;color:var(--muted)}
+.fin h3{font-size:16px;margin:14px 0 6px}
+.backup p{color:var(--ok);font-size:15px;margin:6px 0}
+.backup .btns{display:flex;flex-wrap:wrap;gap:8px}
+.status{font-size:14px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#160303;border:1px solid var(--red);
+  border-radius:12px;padding:8px 8px 8px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 0 18px rgba(255,0,0,.45);z-index:20;max-width:92vw}
+.toast[hidden]{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:no-preference){.day.today{animation:pulse 3s ease-in-out infinite}}
+@keyframes pulse{50%{box-shadow:0 0 0 2px var(--red),0 0 34px rgba(255,0,0,.75)}}
+</style>
+</head>
+<body>
+<noscript><div class="noscript"><strong>JavaScript isn't running here.</strong> This calendar needs JavaScript. Some phone file previews (for example the iPhone Files preview) can't run it, so open it in a full browser instead. See the setup guide.</div></noscript>
+
+<header class="top" id="top">
+  <div class="brand"><h1>2027</h1><span class="saved" id="saved" aria-live="polite"></span></div>
+  <div class="range" id="range"></div>
+  <div class="nav">
+    <button class="btn" id="prev" type="button" aria-label="Previous week">&#9664; Prev</button>
+    <label><span class="sr">Jump to a date in 2027</span><input type="date" id="picker" min="2027-01-01" max="2027-12-31"></label>
+    <button class="btn" id="next" type="button" aria-label="Next week">Next &#9654;</button>
+  </div>
+  <button class="btn small todaybtn" id="todayBtn" type="button" hidden>Go to this week</button>
+  <nav class="jump" aria-label="Sections">
+    <a href="#days">Days</a><a href="#goals">Goals</a><a href="#menu">Menu</a><a href="#notes">Notes</a><a href="#finance">Finance</a><a href="#backup">Backup</a>
+  </nav>
+</header>
+
+<main>
+  <div id="banner"></div>
+  <div class="days" id="days"></div>
+  <div class="weekly" id="weekly"></div>
+</main>
+
+<div class="toast" id="toast" role="status" hidden><span id="toastMsg"></span><button class="btn small" id="toastUndo" type="button">Undo</button></div>
+<input type="file" id="importFile" accept="application/json,.json,text/plain" hidden>
+
+<script>
+(() => {
+'use strict';
+const STORE = 'vaderCal2027.v1';
+const PRE_IMPORT = 'vaderCal2027.preImport';
+const APP_ID = 'vader-calendar-2027';
+const FIRST = new Date(2026, 11, 28, 12);   // Monday of the week containing Jan 1, 2027
+const LAST  = new Date(2027, 11, 27, 12);   // Monday of the week containing Dec 31, 2027
+const DOW = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+/* ---------- dates ---------- */
+const pad = n => String(n).padStart(2, '0');
+const key = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const isKey = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k);
+const parseKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const noon = d => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
+const mondayOf = d => { const x = noon(d); return addDays(x, -((x.getDay() + 6) % 7)); };
+const clampWeek = d => { const m = mondayOf(d); if (m < FIRST) return new Date(FIRST); if (m > LAST) return new Date(LAST); return m; };
+const fmtShort = d => `${DOW[d.getDay()].slice(0,3)}, ${MON[d.getMonth()]} ${d.getDate()}` + (d.getFullYear() !== 2027 ? `, ${d.getFullYear()}` : '');
+const todayKey = () => key(new Date());
+const weekIndex = m => Math.round((m - FIRST) / 864e5 / 7) + 1;
+
+/* ---------- holidays ---------- */
+function nthWeekday(y, m, wd, n) { const d = new Date(y, m, 1, 12); d.setDate(1 + ((wd - d.getDay() + 7) % 7) + 7 * (n - 1)); return d; }
+function lastWeekday(y, m, wd) { const d = new Date(y, m + 1, 0, 12); d.setDate(d.getDate() - ((d.getDay() - wd + 7) % 7)); return d; }
+function easter(y) { // Anonymous Gregorian algorithm
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+    g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4,
+    l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+    mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(y, mo - 1, da, 12);
+}
+function holidaysForYear(y) {
+  const out = [];
+  const fed = (name, d) => {
+    const wd = d.getDay(); const obs = wd === 6 ? addDays(d, -1) : wd === 0 ? addDays(d, 1) : null;
+    out.push({ date: key(d), name, kind: 'federal',
+      note: obs ? `Federal holiday (actual date) · day off observed ${fmtShort(obs)}` : 'Federal holiday' });
+    if (obs) out.push({ date: key(obs), name: `${name} (observed)`, kind: 'observed',
+      note: `Observed federal holiday · actual date ${fmtShort(d)}` });
+  };
+  const obs = (name, d, note) => out.push({ date: key(d), name, kind: 'obsv', note: note || 'Observance (not a federal holiday)' });
+  const E = easter(y);
+  fed("New Year's Day", new Date(y, 0, 1, 12));
+  fed('Birthday of Martin Luther King, Jr.', nthWeekday(y, 0, 1, 3));
+  fed("Washington's Birthday (Presidents' Day)", nthWeekday(y, 1, 1, 3));
+  fed('Memorial Day', lastWeekday(y, 4, 1));
+  if (y >= 2021) fed('Juneteenth National Independence Day', new Date(y, 5, 19, 12));
+  fed('Independence Day', new Date(y, 6, 4, 12));
+  fed('Labor Day', nthWeekday(y, 8, 1, 1));
+  fed("Columbus Day / Indigenous Peoples' Day", nthWeekday(y, 9, 1, 2));
+  fed('Veterans Day', new Date(y, 10, 11, 12));
+  fed('Thanksgiving Day', nthWeekday(y, 10, 4, 4));
+  fed('Christmas Day', new Date(y, 11, 25, 12));
+  obs('Groundhog Day', new Date(y, 1, 2, 12));
+  obs('Mardi Gras', addDays(E, -47));
+  obs('Ash Wednesday', addDays(E, -46));
+  obs("Valentine's Day", new Date(y, 1, 14, 12));
+  obs('Daylight Saving Time begins', nthWeekday(y, 2, 0, 2), 'Clocks forward 1 hour at 2 a.m. (most of the U.S.)');
+  obs("St. Patrick's Day", new Date(y, 2, 17, 12));
+  obs("April Fools' Day", new Date(y, 3, 1, 12));
+  obs('Good Friday', addDays(E, -2));
+  obs('Easter Sunday', E);
+  obs('Earth Day', new Date(y, 3, 22, 12));
+  obs('Cinco de Mayo', new Date(y, 4, 5, 12));
+  obs("Mother's Day", nthWeekday(y, 4, 0, 2));
+  obs('Armed Forces Day', nthWeekday(y, 4, 6, 3));
+  obs('Flag Day', new Date(y, 5, 14, 12));
+  obs("Father's Day", nthWeekday(y, 5, 0, 3));
+  obs('Patriot Day', new Date(y, 8, 11, 12));
+  obs('Grandparents Day', addDays(nthWeekday(y, 8, 1, 1), 6));
+  obs('Halloween', new Date(y, 9, 31, 12));
+  obs('Daylight Saving Time ends', nthWeekday(y, 10, 0, 1), 'Clocks back 1 hour at 2 a.m. (most of the U.S.)');
+  obs('Black Friday', addDays(nthWeekday(y, 10, 4, 4), 1));
+  obs('Christmas Eve', new Date(y, 11, 24, 12));
+  obs("New Year's Eve", new Date(y, 11, 31, 12));
+  return out;
+}
+const HOLIDAYS = (() => {
+  const map = {}; const rank = { federal: 0, observed: 1, obsv: 2 };
+  [2026, 2027, 2028].forEach(y => holidaysForYear(y).forEach(h => (map[h.date] = map[h.date] || []).push(h)));
+  Object.values(map).forEach(a => a.sort((p, q) => rank[p.kind] - rank[q.kind]));
+  return map;
+})();
+
+/* ---------- state ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const blankState = () => ({ days: {}, weeks: {}, ui: {} });
+const blankWeek = () => ({ goals: [], menu: [], notes: '', bills: [], buys: [] });
+let state = blankState();
+let storageOK = true;
+let current = new Date(FIRST);
+
+function testStorage() {
+  try { const t = '__vc_test'; localStorage.setItem(t, '1'); localStorage.removeItem(t); return true; } catch (e) { return false; }
+}
+function load() {
+  storageOK = testStorage();
+  if (!storageOK) return;
+  try { const raw = localStorage.getItem(STORE); if (raw) state = sanitize(JSON.parse(raw)); }
+  catch (e) { showBanner('Saved data could not be read. If you have a backup, use Import to restore it.'); }
+}
+let saveTimer = null;
+function saveNow() {
+  clearTimeout(saveTimer); saveTimer = null;
+  if (!storageOK) return;
+  try {
+    localStorage.setItem(STORE, JSON.stringify(state));
+    const t = new Date(); $('#saved').textContent = `Saved on this device ${t.getHours() % 12 || 12}:${pad(t.getMinutes())}`;
+  } catch (e) { storageOK = false; renderBanner(); }
+}
+const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 350); };
+const commit = () => { saveNow(); render(); };
+
+const dayList = k => (state.days[k] = state.days[k] || []);
+const week = () => {
+  const k = key(current); const w = state.weeks[k] || (state.weeks[k] = blankWeek());
+  for (const [f, v] of Object.entries(blankWeek())) if (!(f in w)) w[f] = v;
+  return w;
+};
+
+/* ---------- money ---------- */
+function parseMoney(s) {
+  s = String(s == null ? '' : s).replace(/[$,\s]/g, '');
+  if (s === '') return null;
+  if (!/^\d*(\.\d{0,2})?$/.test(s) || s === '.') return NaN;
+  return Math.round(parseFloat(s) * 100);
+}
+const fmtMoney = c => (c / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+const moneyInput = c => (c == null ? '' : (c / 100).toFixed(2));
+
+/* ---------- import sanitizing ---------- */
+const str = v => (typeof v === 'string' ? v.slice(0, 10000) : '');
+const cents = v => (Number.isInteger(v) && v >= 0 && v < 1e12 ? v : null);
+const arr = v => (Array.isArray(v) ? v.filter(o => o && typeof o === 'object') : []);
+function sanitize(raw) {
+  const src = raw && raw.app === APP_ID && raw.data ? raw.data : raw;
+  if (!src || typeof src !== 'object' || typeof src.days !== 'object' || typeof src.weeks !== 'object' || !src.days || !src.weeks)
+    throw new Error('This file is not a 2027 calendar backup.');
+  const s = blankState();
+  for (const [k, list] of Object.entries(src.days)) if (isKey(k)) {
+    const items = arr(list).map(o => ({ id: str(o.id) || uid(), text: str(o.text), done: !!o.done }));
+    if (items.length) s.days[k] = items;
+  }
+  for (const [k, w] of Object.entries(src.weeks)) if (isKey(k) && w && typeof w === 'object') {
+    s.weeks[k] = {
+      goals: arr(w.goals).map(o => ({ id: str(o.id) || uid(), text: str(o.text), done: !!o.done })),
+      menu: arr(w.menu).map(o => ({ id: str(o.id) || uid(), text: str(o.text), done: !!o.done, day: isKey(o.day) ? o.day : null })),
+      notes: str(w.notes),
+      bills: arr(w.bills).map(o => ({ id: str(o.id) || uid(), name: str(o.name), amount: cents(o.amount), due: isKey(o.due) ? o.due : '', paid: !!o.paid })),
+      buys: arr(w.buys).map(o => ({ id: str(o.id) || uid(), text: str(o.text), cost: cents(o.cost), bought: !!o.bought }))
+    };
+  }
+  const ui = src.ui && typeof src.ui === 'object' ? src.ui : {};
+  s.ui = { week: isKey(ui.week) ? ui.week : undefined, lastExport: str(ui.lastExport) || undefined };
+  return s;
+}
+
+/* ---------- dom helpers ---------- */
+const $ = s => document.querySelector(s);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else if (k === 'value') el.value = v;
+    else if (k === 'checked') el.checked = !!v;
+    else if (k === 'text') el.textContent = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+let undo = null, toastTimer = null;
+function toast(msg, undoFn) {
+  undo = undoFn || null; $('#toastMsg').textContent = msg; $('#toastUndo').hidden = !undo; $('#toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('#toast').hidden = true; undo = null; }, 6000);
+}
+function removeItem(list, item, label) {
+  const i = list.indexOf(item); if (i < 0) return;
+  list.splice(i, 1); commit();
+  toast(`Deleted ${label}`, () => { list.splice(Math.min(i, list.length), 0, item); commit(); });
+}
+let refocus = null;
+function addForm(id, placeholder, extra, onAdd, btnLabel) {
+  const input = h('input', { type: 'text', placeholder, 'aria-label': placeholder, id, enterkeyhint: 'done', maxlength: 500 });
+  const form = h('form', { class: 'add', onsubmit: e => {
+    e.preventDefault(); const v = input.value.trim(); if (!v) { input.focus(); return; }
+    if (onAdd(v) === false) return; refocus = id; commit();
+  } }, input, extra || [], h('button', { class: 'btn', type: 'submit' }, btnLabel || 'Add'));
+  return form;
+}
+function checkbox(item, prop, label) {
+  return h('input', { type: 'checkbox', class: 'chk', checked: item[prop], 'aria-label': label,
+    onchange: e => { item[prop] = e.target.checked; commit(); } });
+}
+function textField(item, prop, label, cls) {
+  return h('input', { type: 'text', class: 'txt ' + (cls || 'main'), value: item[prop], 'aria-label': label, maxlength: 500,
+    oninput: e => { item[prop] = e.target.value; saveSoon(); },
+    onblur: e => { if (!e.target.value.trim()) { /* keep empty items; user can delete */ } saveNow(); } });
+}
+function moneyField(item, prop, label, onChange) {
+  return h('input', { class: 'money', inputmode: 'decimal', placeholder: '$0.00', value: moneyInput(item[prop]), 'aria-label': label,
+    oninput: e => { const c = parseMoney(e.target.value); const bad = Number.isNaN(c);
+      e.target.setAttribute('aria-invalid', bad ? 'true' : 'false'); if (!bad) { item[prop] = c; saveSoon(); onChange && onChange(); } },
+    onblur: e => { if (e.target.getAttribute('aria-invalid') !== 'true') e.target.value = moneyInput(item[prop]); saveNow(); } });
+}
+const delBtn = (list, item, label) => h('button', { class: 'del', type: 'button', 'aria-label': 'Delete ' + label, title: 'Delete', onclick: () => removeItem(list, item, label) }, '×');
+
+/* ---------- render ---------- */
+function render() {
+  const wk = week(); const wkKey = key(current);
+  state.ui.week = wkKey;
+  const end = addDays(current, 6), tk = todayKey();
+  $('#range').innerHTML = '';
+  $('#range').append(h('b', null, `${MON[current.getMonth()]} ${current.getDate()}, ${current.getFullYear()} – ${MON[end.getMonth()]} ${end.getDate()}, ${end.getFullYear()}`),
+    ` · Planner week ${weekIndex(current)} of 53`);
+  $('#prev').disabled = current <= FIRST; $('#next').disabled = current >= LAST;
+  const pick = current < new Date(2027, 0, 1, 12) ? new Date(2027, 0, 1, 12) : current;
+  $('#picker').value = key(pick);
+  const t = parseKey(tk); const inRange = t >= FIRST && t <= addDays(LAST, 6);
+  $('#todayBtn').hidden = !inRange || (tk >= wkKey && tk <= key(end));
+
+  // days
+  const days = $('#days'); days.innerHTML = '';
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(current, i), k = key(d), list = dayList(k);
+    const yr = d.getFullYear();
+    const card = h('section', { class: 'card day' + (k === tk ? ' today' : '') + (yr !== 2027 ? ' outyear' : ''), id: 'd-' + k, 'data-date': k, 'aria-label': `${DOW[d.getDay()]} ${MON[d.getMonth()]} ${d.getDate()}, ${yr}` },
+      h('div', { class: 'dayhead' }, h('h2', null, DOW[d.getDay()]), h('span', { class: 'dt' }, `${MON[d.getMonth()]} ${d.getDate()}`),
+        yr === 2026 ? h('span', { class: 'pill other' }, 'Dec 2026') : null,
+        yr === 2028 ? h('span', { class: 'pill other' }, 'Jan 2028') : null,
+        k === tk ? h('span', { class: 'pill today' }, 'Today') : null));
+    const hols = HOLIDAYS[k] || [];
+    if (hols.length) card.append(h('div', { class: 'hols', 'aria-label': 'Holidays and observances' },
+      hols.map(x => h('div', { class: 'hol ' + x.kind },
+        h('span', { class: 'tag' }, x.kind === 'federal' ? 'U.S. federal holiday' : x.kind === 'observed' ? 'Federal holiday · observed' : 'Observance'),
+        h('strong', null, x.name), h('small', null, x.note)))));
+    const menuHere = wk.menu.filter(m => m.day === k && m.text.trim());
+    const billsHere = wk.bills.filter(b => b.due === k && b.name.trim());
+    if (menuHere.length || billsHere.length) card.append(h('div', { class: 'extras' },
+      menuHere.map(m => h('div', null, h('span', null, 'Menu'), m.text + (m.done ? ' ✓' : ''))),
+      billsHere.map(b => h('div', null, h('span', null, 'Bill due'), b.name + (b.amount != null ? ' ' + fmtMoney(b.amount) : '') + (b.paid ? ' · paid' : '')))));
+    card.append(h('div', { class: 'sublabel' }, 'My tasks'));
+    const ul = h('ul', { class: 'list' });
+    list.forEach(it => ul.append(h('li', { class: 'row' + (it.done ? ' done' : '') },
+      checkbox(it, 'done', 'Done: ' + it.text), textField(it, 'text', 'Task'), delBtn(list, it, 'task'))));
+    if (!list.length) ul.append(h('li', { class: 'empty' }, 'No tasks yet.'));
+    card.append(ul, addForm('add-' + k, 'Add a task…', null, v => { list.push({ id: uid(), text: v, done: false }); }));
+    days.append(card);
+  }
+
+  // weekly
+  const weekly = $('#weekly'); weekly.innerHTML = '';
+  // goals
+  const goalsUl = h('ul', { class: 'list' });
+  wk.goals.forEach(g => goalsUl.append(h('li', { class: 'row' + (g.done ? ' done' : '') }, checkbox(g, 'done', 'Done: ' + g.text), textField(g, 'text', 'Goal'), delBtn(wk.goals, g, 'goal'))));
+  if (!wk.goals.length) goalsUl.append(h('li', { class: 'empty' }, 'No goals for this week yet.'));
+  weekly.append(h('section', { class: 'card', id: 'goals' }, h('h2', null, 'Weekly Goals'), goalsUl,
+    addForm('add-goal', 'Add a weekly goal…', null, v => { wk.goals.push({ id: uid(), text: v, done: false }); })));
+  // menu
+  const dayOpts = sel => [h('option', { value: '', selected: !sel }, 'Unassigned')].concat(
+    Array.from({ length: 7 }, (_, i) => { const d = addDays(current, i), k = key(d); return h('option', { value: k, selected: sel === k }, `${DOW[d.getDay()].slice(0,3)} ${MON[d.getMonth()]} ${d.getDate()}`); }));
+  const menuUl = h('ul', { class: 'list' });
+  wk.menu.forEach(m => menuUl.append(h('li', { class: 'row wrap' + (m.done ? ' done' : '') }, checkbox(m, 'done', 'Done: ' + m.text), textField(m, 'text', 'Menu item'), delBtn(wk.menu, m, 'menu item'),
+    h('div', { class: 'subrow' }, h('label', null, 'Day', h('select', { class: 'sel', 'aria-label': 'Assign to day', onchange: e => { m.day = e.target.value || null; commit(); } }, dayOpts(m.day)))))));
+  if (!wk.menu.length) menuUl.append(h('li', { class: 'empty' }, 'No menu items yet.'));
+  const newDay = h('select', { class: 'sel', 'aria-label': 'Day for new menu item' }, dayOpts(null));
+  weekly.append(h('section', { class: 'card', id: 'menu' }, h('h2', null, 'Food Menu'), menuUl,
+    addForm('add-menu', 'Add a meal or food item…', newDay, v => { wk.menu.push({ id: uid(), text: v, done: false, day: newDay.value || null }); })));
+  // notes
+  weekly.append(h('section', { class: 'card', id: 'notes' }, h('h2', null, 'Notes'),
+    h('textarea', { class: 'notes', 'aria-label': 'Notes for this week', placeholder: 'Notes for this week…', value: wk.notes,
+      oninput: e => { wk.notes = e.target.value; saveSoon(); }, onblur: saveNow })));
+  // finance
+  weekly.append(renderFinance(wk, tk));
+  updateTotals();
+  // backup
+  weekly.append(renderBackup());
+  renderBanner();
+
+  if (refocus) { const el = document.getElementById(refocus); refocus = null; if (el) el.focus({ preventScroll: true }); }
+}
+
+function totals(wk) {
+  const unpaid = wk.bills.filter(b => !b.paid), toBuy = wk.buys.filter(b => !b.bought);
+  return {
+    owe: unpaid.reduce((s, b) => s + (b.amount || 0), 0), oweN: unpaid.length, oweMissing: unpaid.filter(b => b.amount == null).length,
+    spend: toBuy.reduce((s, b) => s + (b.cost || 0), 0), spendN: toBuy.length, spendMissing: toBuy.filter(b => b.cost == null).length
+  };
+}
+function updateTotals() {
+  const t = totals(week());
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set('totOwe', fmtMoney(t.owe)); set('totOweN', `${t.oweN} unpaid bill${t.oweN === 1 ? '' : 's'}` + (t.oweMissing ? ` · ${t.oweMissing} without an amount` : ''));
+  set('totSpend', fmtMoney(t.spend)); set('totSpendN', `${t.spendN} item${t.spendN === 1 ? '' : 's'} to buy` + (t.spendMissing ? ` · ${t.spendMissing} without an estimate` : ''));
+}
+function renderFinance(wk, tk) {
+  const sec = h('section', { class: 'card fin', id: 'finance' }, h('h2', null, 'Finance'),
+    h('div', { class: 'totals' },
+      h('div', { class: 'tot' }, h('div', { class: 'k' }, 'I owe · unpaid bills'), h('div', { class: 'v', id: 'totOwe' }), h('div', { class: 'n', id: 'totOweN' })),
+      h('div', { class: 'tot' }, h('div', { class: 'k' }, 'Plan to spend · est.'), h('div', { class: 'v', id: 'totSpend' }), h('div', { class: 'n', id: 'totSpendN' }))));
+  // bills
+  const billsUl = h('ul', { class: 'list' });
+  wk.bills.forEach(b => {
+    const overdue = !b.paid && b.due && b.due < tk;
+    billsUl.append(h('li', { class: 'row wrap' + (b.paid ? ' done' : '') },
+      checkbox(b, 'paid', 'Paid: ' + b.name), textField(b, 'name', 'Bill name'), delBtn(wk.bills, b, 'bill'),
+      h('div', { class: 'subrow' },
+        h('label', null, 'Amount', moneyField(b, 'amount', 'Bill amount', updateTotals)),
+        h('label', null, 'Due', h('input', { type: 'date', class: 'due', value: b.due, 'aria-label': 'Due date', onchange: e => { b.due = e.target.value; commit(); } })),
+        b.paid ? h('span', null, 'Paid') : overdue ? h('span', { class: 'overdue' }, 'Past due') : null)));
+  });
+  if (!wk.bills.length) billsUl.append(h('li', { class: 'empty' }, 'No bills for this week.'));
+  const bAmt = h('input', { class: 'money', inputmode: 'decimal', placeholder: 'Amount', 'aria-label': 'New bill amount' });
+  const bDue = h('input', { type: 'date', class: 'due', 'aria-label': 'New bill due date' });
+  sec.append(h('h3', null, 'Weekly Bills'), billsUl,
+    addForm('add-bill', 'Bill name…', [bAmt, h('label', { class: 'duelbl' }, 'Due', bDue)], v => {
+      const c = parseMoney(bAmt.value); if (Number.isNaN(c)) { bAmt.setAttribute('aria-invalid', 'true'); bAmt.focus(); toast('Enter the amount as a number, like 85.50'); return false; }
+      wk.bills.push({ id: uid(), name: v, amount: c, due: bDue.value || '', paid: false });
+    }));
+  // buys
+  const buysUl = h('ul', { class: 'list' });
+  wk.buys.forEach(b => buysUl.append(h('li', { class: 'row wrap' + (b.bought ? ' done' : '') },
+    checkbox(b, 'bought', 'Bought: ' + b.text), textField(b, 'text', 'Item to buy'), delBtn(wk.buys, b, 'item'),
+    h('div', { class: 'subrow' }, h('label', null, 'Est. cost', moneyField(b, 'cost', 'Estimated cost', updateTotals)), b.bought ? h('span', null, 'Bought') : null))));
+  if (!wk.buys.length) buysUl.append(h('li', { class: 'empty' }, 'Nothing on the list.'));
+  const cAmt = h('input', { class: 'money', inputmode: 'decimal', placeholder: 'Est. cost', 'aria-label': 'Estimated cost (optional)' });
+  sec.append(h('h3', null, 'Things to Buy'), buysUl,
+    addForm('add-buy', 'Item to buy…', cAmt, v => {
+      const c = parseMoney(cAmt.value); if (Number.isNaN(c)) { cAmt.setAttribute('aria-invalid', 'true'); cAmt.focus(); toast('Enter the cost as a number, like 20'); return false; }
+      wk.buys.push({ id: uid(), text: v, cost: c, bought: false });
+    }));
+  return sec;
+}
+
+/* ---------- backup ---------- */
+function backupPayload() {
+  return { app: APP_ID, version: 1, exportedAt: new Date().toISOString(), data: state };
+}
+function backupName() { return `calendar-2027-backup-${todayKey()}.json`; }
+function exportBackup() {
+  saveNow();
+  const blob = new Blob([JSON.stringify(backupPayload(), null, 1)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = h('a', { href: url, download: backupName() }); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  state.ui.lastExport = new Date().toISOString(); commit(); toast('Backup file created — check your Downloads');
+}
+async function shareBackup() {
+  saveNow();
+  const file = new File([JSON.stringify(backupPayload(), null, 1)], backupName(), { type: 'application/json' });
+  try { await navigator.share({ files: [file], title: '2027 calendar backup' }); state.ui.lastExport = new Date().toISOString(); commit(); }
+  catch (e) { if (e && e.name !== 'AbortError') toast('Sharing failed — use Export instead'); }
+}
+function importBackup(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    let next;
+    try { next = sanitize(JSON.parse(r.result)); } catch (e) { toast('That file is not a valid 2027 calendar backup. Nothing changed.'); return; }
+    const nDays = Object.values(next.days).reduce((s, a) => s + a.length, 0), nWeeks = Object.keys(next.weeks).length;
+    if (!confirm(`Replace everything in this calendar with the backup?\n\nBackup has ${nDays} day tasks and entries for ${nWeeks} week(s).`)) return;
+    try { if (storageOK) localStorage.setItem(PRE_IMPORT, JSON.stringify(state)); } catch (e) {}
+    const prev = state; state = next;
+    current = state.ui.week ? clampWeek(parseKey(state.ui.week)) : current;
+    commit(); toast('Backup restored', () => { state = prev; commit(); });
+  };
+  r.onerror = () => toast('Could not read that file.');
+  r.readAsText(file);
+}
+function renderBackup() {
+  const canShare = (() => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['{}'], 'x.json', { type: 'application/json' })] })); } catch (e) { return false; } })();
+  const last = state.ui.lastExport ? new Date(state.ui.lastExport) : null;
+  return h('section', { class: 'card backup', id: 'backup' }, h('h2', null, 'Backup & Restore'),
+    h('p', null, 'Everything stays on this device. Export a backup file now and then (and before changing phones or clearing browser data). Import replaces the calendar with the backup.'),
+    h('div', { class: 'btns' },
+      h('button', { class: 'btn', type: 'button', id: 'exportBtn', onclick: exportBackup }, 'Export backup'),
+      canShare ? h('button', { class: 'btn', type: 'button', id: 'shareBtn', onclick: shareBackup }, 'Share / Save to Files') : null,
+      h('button', { class: 'btn ghost', type: 'button', id: 'importBtn', onclick: () => $('#importFile').click() }, 'Import backup')),
+    h('p', { class: 'status', id: 'storageStatus' }, storageLine()),
+    h('p', { class: 'status' }, last ? `Last backup: ${fmtShort(last)} ${last.getHours() % 12 || 12}:${pad(last.getMinutes())}` : 'No backup exported yet.'));
+}
+let persisted = null;
+function storageLine() {
+  if (!storageOK) return 'Storage: NOT saving in this browser.';
+  const where = location.protocol === 'file:' ? 'opened as a local file' : location.protocol.startsWith('http') ? 'opened from ' + location.host : 'opened from ' + location.protocol;
+  return `Storage: saving on this device (${where})` + (persisted === true ? ' · marked persistent' : '') + '.';
+}
+function showBanner(msg) { const b = $('#banner'); b.innerHTML = ''; b.append(h('div', { class: 'banner', role: 'alert' }, msg)); }
+function renderBanner() {
+  if (!storageOK) showBanner('This browser is not letting the calendar save. Anything you enter will be lost when you close it. Export a backup before leaving, and see the setup guide for a way to open it that saves.');
+}
+
+/* ---------- navigation ---------- */
+function go(d) { saveNow(); current = clampWeek(d); render(); window.scrollTo(0, 0); }
+$('#prev').addEventListener('click', () => go(addDays(current, -7)));
+$('#next').addEventListener('click', () => go(addDays(current, 7)));
+$('#picker').addEventListener('change', e => { if (isKey(e.target.value)) go(parseKey(e.target.value)); });
+$('#todayBtn').addEventListener('click', () => { go(new Date()); const el = document.getElementById('d-' + todayKey()); if (el) el.scrollIntoView({ block: 'start' }); });
+$('#toastUndo').addEventListener('click', () => { const u = undo; undo = null; $('#toast').hidden = true; if (u) u(); });
+$('#importFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) importBackup(f); });
+document.querySelectorAll('.jump a').forEach(a => a.addEventListener('click', e => {
+  e.preventDefault(); const el = document.querySelector(a.getAttribute('href'));
+  if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - $('#top').offsetHeight - 8 });
+}));
+window.addEventListener('pagehide', saveNow);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); else markToday(); });
+function markToday() {
+  const tk = todayKey();
+  document.querySelectorAll('.day').forEach(c => c.classList.toggle('today', c.dataset.date === tk));
+}
+setInterval(markToday, 60000);
+
+/* ---------- start ---------- */
+load();
+{
+  const t = new Date(); const tm = mondayOf(t);
+  if (tm >= FIRST && tm <= LAST) current = tm;
+  else if (state.ui.week) current = clampWeek(parseKey(state.ui.week));
+  else current = new Date(t < FIRST ? FIRST : LAST);
+}
+render();
+
+// Extras only when served over http(s) (Home Screen install bundle): manifest, icon, offline cache, persistent storage.
+if (/^https?:$/.test(location.protocol)) {
+  document.head.append(h('link', { rel: 'manifest', href: 'manifest.webmanifest' }), h('link', { rel: 'apple-touch-icon', href: 'apple-touch-icon.png' }));
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+if (navigator.storage && navigator.storage.persisted) {
+  navigator.storage.persisted().then(p => p || (navigator.storage.persist ? navigator.storage.persist() : false))
+    .then(p => { persisted = !!p; const el = document.getElementById('storageStatus'); if (el) el.textContent = storageLine(); }).catch(() => {});
+}
+// test hook (read-only helpers for automated checks)
+window.__cal = { holidaysForYear, get state() { return state; }, key, STORE };
+})();
+</script>
+</body>
+</html>
