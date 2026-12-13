@@ -48,8 +48,10 @@ button{cursor:pointer}
 .btn.small{min-height:40px;padding:6px 10px;font-size:15px}
 .btn.ghost{background:transparent}
 input[type=date]{min-height:var(--tap);width:100%;border-radius:10px;border:1px solid var(--red2);background:#0a0a0a;padding:6px 8px;color:#fff;color-scheme:dark}
-.jump{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px;scrollbar-width:none}
-.jump a{flex:0 0 auto;color:var(--red);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:14px;letter-spacing:.06em;text-transform:uppercase}
+.jump{display:flex;gap:4px;margin-top:8px}
+.jump a{display:flex;align-items:center;justify-content:center;flex:1 1 auto;min-height:40px;padding:4px 5px;color:var(--red);text-decoration:none;border:1px solid var(--line);border-radius:999px;
+  font-size:clamp(10.5px,3.1vw,14px);letter-spacing:0;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+@media (max-width:359px){.jump{flex-wrap:wrap}.jump a{flex:1 1 30%}}
 .jump a:active{background:#2a0505}
 .todaybtn{margin-top:8px;width:100%}
 
@@ -61,7 +63,7 @@ main{max-width:1500px;margin:0 auto;padding:12px}
 .day.today{border-color:var(--red);box-shadow:0 0 0 2px var(--red),0 0 22px rgba(255,0,0,.55)}
 .day.outyear{opacity:.92;border-style:dashed}
 .dayhead{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:8px}
-.dayhead h2{font-size:20px}
+.dayhead h2{font-size:20px;color:#b52a2a;text-shadow:0 0 6px rgba(255,0,0,.22)}
 .dayhead .dt{font-size:17px;color:#fff;font-weight:600}
 .pill{font-size:12px;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:3px 9px;border:1px solid var(--red);color:var(--red);font-weight:700}
 .pill.today{background:var(--red);color:#000;box-shadow:0 0 12px rgba(255,0,0,.7)}
