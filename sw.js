@@ -1,5 +1,5 @@
 // Offline cache for the 2027 calendar. Caches only the app's own files; your entries live in on-device storage, not here.
-const CACHE = 'calendar-2027-v2';
+const CACHE = 'calendar-2027-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
