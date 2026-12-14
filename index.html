@@ -57,6 +57,10 @@ input[type=date]{min-height:var(--tap);width:100%;border-radius:10px;border:1px 
 
 main{max-width:1500px;margin:0 auto;padding:12px}
 .banner{border:1px solid var(--red);background:#1c0303;border-radius:var(--r);padding:12px;margin-bottom:12px;color:#fff}
+.remind{border-color:var(--red2);background:#140404;box-shadow:var(--boxglow)}
+.remind strong{display:block;color:#ff8a8a;font-size:13px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:4px}
+.remind p{margin:0 0 10px;color:var(--ok)}
+.remind .btns{display:flex;flex-wrap:wrap;gap:8px}
 .days{display:grid;grid-template-columns:1fr;gap:14px}
 @media (min-width:900px){.days{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}}
 .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--r);padding:12px;box-shadow:var(--boxglow)}
@@ -146,6 +150,7 @@ textarea.notes{width:100%;min-height:180px;border-radius:10px;border:1px solid #
 </header>
 
 <main>
+  <div id="reminder"></div>
   <div id="banner"></div>
   <div class="days" id="days"></div>
   <div class="weekly" id="weekly"></div>
@@ -310,7 +315,8 @@ function sanitize(raw) {
     };
   }
   const ui = src.ui && typeof src.ui === 'object' ? src.ui : {};
-  s.ui = { week: isKey(ui.week) ? ui.week : undefined, lastExport: str(ui.lastExport) || undefined };
+  const iso = v => (str(v) && !Number.isNaN(Date.parse(v)) ? v : undefined);
+  s.ui = { week: isKey(ui.week) ? ui.week : undefined, lastExport: iso(ui.lastExport), firstUse: iso(ui.firstUse), snoozeUntil: iso(ui.snoozeUntil) };
   return s;
 }
 
@@ -437,6 +443,7 @@ function render() {
   // backup
   weekly.append(renderBackup());
   renderBanner();
+  renderReminder();
 
   if (refocus) { const el = document.getElementById(refocus); refocus = null; if (el) el.focus({ preventScroll: true }); }
 }
@@ -510,7 +517,7 @@ async function shareBackup() {
   saveNow();
   const file = new File([JSON.stringify(backupPayload(), null, 1)], backupName(), { type: 'application/json' });
   try { await navigator.share({ files: [file], title: '2027 calendar backup' }); state.ui.lastExport = new Date().toISOString(); commit(); }
-  catch (e) { if (e && e.name !== 'AbortError') toast('Sharing failed — use Export instead'); }
+  catch (e) { if (!e || e.name !== 'AbortError') exportBackup(); }  // sharing unavailable: fall back to a download
 }
 function importBackup(file) {
   const r = new FileReader();
@@ -527,8 +534,35 @@ function importBackup(file) {
   r.onerror = () => toast('Could not read that file.');
   r.readAsText(file);
 }
+function canShareFiles() {
+  try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['{}'], 'x.json', { type: 'application/json' })] })); } catch (e) { return false; }
+}
+/* weekly backup reminder: shows once there are entries and 7+ days have passed since the last backup (or first use) */
+const DAY_MS = 864e5;
+function hasData() {
+  return Object.values(state.days).some(a => a.length) ||
+    Object.values(state.weeks).some(w => w.goals.length || w.menu.length || (w.notes || '').trim() || w.bills.length || w.buys.length);
+}
+function renderReminder() {
+  const el = $('#reminder'); if (!el) return; el.innerHTML = '';
+  if (!storageOK || !hasData()) return;
+  if (!state.ui.firstUse) { state.ui.firstUse = new Date().toISOString(); saveSoon(); }
+  const now = Date.now();
+  const last = state.ui.lastExport ? Date.parse(state.ui.lastExport) : null;
+  const since = last != null ? last : Date.parse(state.ui.firstUse);
+  if (now - since < 7 * DAY_MS) return;
+  if (state.ui.snoozeUntil && now < Date.parse(state.ui.snoozeUntil)) return;
+  const days = Math.floor((now - since) / DAY_MS);
+  const msg = last != null ? `Your last backup was ${days} days ago.` : 'You haven\u2019t backed up your calendar yet.';
+  el.append(h('div', { class: 'banner remind', role: 'status', id: 'remindBox' },
+    h('strong', null, 'Backup reminder'),
+    h('p', null, msg + ' Your entries live only on this phone, so save a copy somewhere safe.'),
+    h('div', { class: 'btns' },
+      h('button', { class: 'btn', type: 'button', id: 'remindNow', onclick: () => (canShareFiles() ? shareBackup() : exportBackup()) }, 'Back up now'),
+      h('button', { class: 'btn ghost', type: 'button', id: 'remindLater', onclick: () => { state.ui.snoozeUntil = new Date(Date.now() + DAY_MS).toISOString(); commit(); } }, 'Remind me tomorrow'))));
+}
 function renderBackup() {
-  const canShare = (() => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['{}'], 'x.json', { type: 'application/json' })] })); } catch (e) { return false; } })();
+  const canShare = canShareFiles();
   const last = state.ui.lastExport ? new Date(state.ui.lastExport) : null;
   return h('section', { class: 'card backup', id: 'backup' }, h('h2', null, 'Backup & Restore'),
     h('p', null, 'Everything stays on this device. Export a backup file now and then (and before changing phones or clearing browser data). Import replaces the calendar with the backup.'),
@@ -563,7 +597,7 @@ document.querySelectorAll('.jump a').forEach(a => a.addEventListener('click', e 
   if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - $('#top').offsetHeight - 8 });
 }));
 window.addEventListener('pagehide', saveNow);
-document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); else markToday(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); else { markToday(); renderReminder(); } });
 function markToday() {
   const tk = todayKey();
   document.querySelectorAll('.day').forEach(c => c.classList.toggle('today', c.dataset.date === tk));
